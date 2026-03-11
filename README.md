@@ -1,70 +1,184 @@
-# Getting Started with Create React App
+# Delivery Management System
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+A comprehensive delivery management frontend application built with React and Tailwind CSS. This application provides a complete solution for managing parcel deliveries, pickup requests, and field agent assignments.
 
-## Available Scripts
+## Features
 
-In the project directory, you can run:
+### 🚚 Delivery Management
+- **Create Parcel**: Add new parcels with customer details and delivery information
+- **Update Status**: Track and update parcel delivery status (Received, Out for Delivery, Delivered)
+- **View Details**: Comprehensive parcel information and tracking
+- **Delivery Timeline**: Visual timeline of delivery progress
 
-### `npm start`
+### 📦 Pickup Management
+- **Schedule Pickup**: Create pickup requests with customer details and preferred time
+- **Assign Agents**: Assign field agents to pending pickup requests
+- **Update Status**: Track pickup request progress
+- **Agent Management**: View available agents and their current assignments
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+### 📊 Dashboard & Analytics
+- **Summary Statistics**: Real-time overview of total parcels, deliveries, and pickup requests
+- **Recent Activity**: Track recent system events and updates
+- **Quick Actions**: Fast access to common tasks
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+### 🔍 Customer Tracking
+- **Parcel Tracking**: Customers can track their parcels using parcel ID
+- **Timeline View**: Detailed delivery timeline with status updates
+- **Delivery Information**: Complete parcel and delivery details
 
-### `npm test`
+## User Roles
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+### 👨‍💼 Staff Dashboard
+- Create and manage parcels
+- Update delivery statuses
+- Assign field agents to pickups
+- View comprehensive analytics
 
-### `npm run build`
+### 👤 Customer Tracking
+- Track parcels using ID
+- View delivery timeline
+- Access delivery information
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+## Technology Stack
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+- **Frontend**: React 19.2.4
+- **Routing**: React Router DOM 6.8.0
+- **Styling**: Tailwind CSS 3.2.7
+- **Icons**: Lucide React 0.263.1
+- **Build Tool**: Create React App
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+## Project Structure
 
-### `npm run eject`
+```
+src/
+ ├── components/
+ │     ├── Navbar.jsx          # Navigation component
+ │     ├── ParcelForm.jsx      # Parcel creation form
+ │     ├── StatusUpdate.jsx    # Status update interface
+ │     ├── PickupForm.jsx      # Pickup request form
+ │     ├── AgentAssign.jsx     # Agent assignment interface
+ │     └── Tracking.jsx        # Parcel tracking component
+ │
+ ├── pages/
+ │     ├── Dashboard.jsx       # Main dashboard
+ │     ├── CreateParcel.jsx   # Create parcel page
+ │     ├── StatusUpdate.jsx   # Status update page
+ │     ├── Pickup.jsx          # Pickup management page
+ │     ├── AssignAgent.jsx     # Agent assignment page
+ │     └── TrackingPage.jsx    # Customer tracking page
+ │
+ ├── services/
+ │     └── api.js              # API service layer
+ │
+ └── App.jsx                   # Main application component
+```
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+## Getting Started
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+### Prerequisites
+- Node.js (version 14 or higher)
+- npm or yarn
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+### Installation
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+1. Install dependencies:
+```bash
+npm install
+```
 
-## Learn More
+2. Start the development server:
+```bash
+npm start
+```
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+3. Open [http://localhost:3000](http://localhost:3000) to view the application.
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+### Available Scripts
 
-### Code Splitting
+- `npm start` - Runs the app in development mode
+- `npm build` - Builds the app for production
+- `npm test` - Launches the test runner
+- `npm run eject` - Ejects from Create React App (one-way operation)
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+## API Integration
 
-### Analyzing the Bundle Size
+The application is configured to work with a backend API at `http://localhost:5000/api`. The API service layer (`src/services/api.js`) includes all necessary endpoints for:
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
+- Parcel management (CRUD operations)
+- Pickup request management
+- Agent assignment
+- Dashboard statistics
+- Tracking information
 
-### Making a Progressive Web App
+To connect to your actual backend:
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
+1. Update the `API_BASE_URL` in `src/services/api.js`
+2. Ensure your backend implements the expected API endpoints
+3. Remove mock data from components once the backend is connected
 
-### Advanced Configuration
+## Features in Detail
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
+### Dashboard
+- Real-time statistics cards with trend indicators
+- Recent activity feed with timestamped events
+- Quick action buttons for common tasks
+- Responsive grid layout
 
-### Deployment
+### Parcel Management
+- Comprehensive form with validation
+- Customer information collection
+- Address and description fields
+- Success/error feedback
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
+### Status Updates
+- Visual status selection with icons
+- Current status display for each parcel
+- Real-time status updates
+- Confirmation dialogs
 
-### `npm run build` fails to minify
+### Pickup Management
+- Scheduled pickup form with date/time selection
+- Special instructions field
+- Recent requests sidebar
+- Status tracking
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+### Agent Assignment
+- Visual interface for agent selection
+- Pickup request management
+- Agent availability status
+- Assignment confirmation
+
+### Customer Tracking
+- Simple parcel ID input
+- Detailed timeline view
+- Status indicators with colors
+- Complete parcel information display
+
+## Responsive Design
+
+The application is fully responsive and works seamlessly on:
+- Desktop computers (1200px+)
+- Tablets (768px - 1199px)
+- Mobile devices (320px - 767px)
+
+## Mock Data
+
+Currently, the application uses mock data for demonstration purposes. This includes:
+- Sample parcels and pickup requests
+- Mock agent information
+- Simulated API responses
+- Dashboard statistics
+
+To use real data, connect the application to your backend API and remove the mock data from the components.
+
+## Contributing
+
+1. Fork the repository
+2. Create a feature branch
+3. Make your changes
+4. Add tests if applicable
+5. Submit a pull request
+
+## License
+
+This project is licensed under the MIT License.
