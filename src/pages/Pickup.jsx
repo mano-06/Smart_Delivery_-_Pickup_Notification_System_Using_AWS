@@ -1,62 +1,94 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import PickupForm from '../components/PickupForm';
 import { api } from '../services/api';
 import { CheckCircle, AlertCircle, List } from 'lucide-react';
- 
+
 const Pickup = () => {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
   const [messageType, setMessageType] = useState('');
   const [showRequests, setShowRequests] = useState(false);
- 
+  const [pickupRequests, setPickupRequests] = useState([]);
+  const [requestsLoading, setRequestsLoading] = useState(false);
+
+  // Fetch real pickup requests
+  useEffect(() => {
+    const fetchPickupRequests = async () => {
+      try {
+        setRequestsLoading(true);
+        const requestsData = await api.getPickupRequests();
+        
+        // Handle string response
+        let parsedData = requestsData;
+        if (typeof requestsData === 'string') {
+          try {
+            parsedData = JSON.parse(requestsData);
+          } catch (parseError) {
+            console.error('Failed to parse pickup requests:', parseError);
+            parsedData = [];
+          }
+        }
+        
+        setPickupRequests(parsedData || []);
+      } catch (error) {
+        console.error('Error fetching pickup requests:', error);
+      } finally {
+        setRequestsLoading(false);
+      }
+    };
+
+    fetchPickupRequests();
+  }, []);
+
   const handleSubmit = async (pickupData) => {
     setLoading(true);
     setMessage('');
- 
+
     try {
-      // In a real app, this would call the API
-      // await api.createPickupRequest(pickupData);
- 
-      // Mock successful creation
-      await new Promise(resolve => setTimeout(resolve, 1500));
- 
+      console.log(' Submitting pickup data:', pickupData);
+      
+      // Call real API to create pickup request
+      const response = await api.createPickupRequest(pickupData);
+      console.log(' Pickup creation response:', response);
+      
       setMessage('Pickup request scheduled successfully!');
       setMessageType('success');
+      
+      // Refresh pickup requests list
+      const requestsData = await api.getPickupRequests();
+      let parsedData = requestsData;
+      if (typeof requestsData === 'string') {
+        try {
+          parsedData = JSON.parse(requestsData);
+        } catch (parseError) {
+          parsedData = [];
+        }
+      }
+      setPickupRequests(parsedData || []);
+      
     } catch (error) {
-      setMessage('Failed to schedule pickup. Please try again.');
+      console.error(' Pickup creation error:', error);
+      console.error(' Error details:', error.message);
+      
+      // Show more specific error message
+      let errorMessage = 'Failed to schedule pickup. Please try again.';
+      if (error.message) {
+        if (error.message.includes('400')) {
+          errorMessage = 'Invalid pickup data. Please check all fields.';
+        } else if (error.message.includes('500')) {
+          errorMessage = 'Server error. Please try again later.';
+        } else {
+          errorMessage = error.message;
+        }
+      }
+      
+      setMessage(errorMessage);
       setMessageType('error');
     } finally {
       setLoading(false);
     }
   };
- 
-  const mockPickupRequests = [
-    {
-      id: 'PU001',
-      customerName: 'John Doe',
-      pickupAddress: '123 Main St, City, State',
-      pickupTime: '2024-01-15 10:00 AM',
-      status: 'pending',
-      agent: 'Not Assigned'
-    },
-    {
-      id: 'PU002',
-      customerName: 'Jane Smith',
-      pickupAddress: '456 Oak Ave, City, State',
-      pickupTime: '2024-01-15 2:00 PM',
-      status: 'assigned',
-      agent: 'Mike Wilson'
-    },
-    {
-      id: 'PU003',
-      customerName: 'Bob Johnson',
-      pickupAddress: '789 Pine Rd, City, State',
-      pickupTime: '2024-01-16 9:00 AM',
-      status: 'completed',
-      agent: 'Sarah Davis'
-    },
-  ];
- 
+
   const getStatusColor = (status) => {
     switch (status) {
       case 'completed':
@@ -69,7 +101,7 @@ const Pickup = () => {
         return 'text-gray-600 bg-gray-100';
     }
   };
- 
+
   return (
     <div className="max-w-6xl mx-auto px-4 py-6">
       <div className="mb-8">
@@ -119,22 +151,33 @@ const Pickup = () => {
  
             {showRequests && (
               <div className="space-y-3 max-h-96 overflow-y-auto">
-                {mockPickupRequests.map((request) => (
-                  <div key={request.id} className="border border-gray-200 rounded-lg p-3">
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="font-medium text-gray-900">{request.id}</span>
-                      <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(request.status)}`}>
-                        {request.status}
-                      </span>
-                    </div>
-                    <div className="text-sm text-gray-600">
-                      <div className="font-medium">{request.customerName}</div>
-                      <div className="text-xs text-gray-500 mt-1">{request.pickupAddress}</div>
-                      <div className="text-xs text-gray-500 mt-1">{request.pickupTime}</div>
-                      <div className="text-xs text-gray-500 mt-1">Agent: {request.agent}</div>
-                    </div>
+                {requestsLoading ? (
+                  <div className="flex items-center justify-center py-4">
+                    <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
+                    <span className="ml-2 text-sm text-gray-500">Loading requests...</span>
                   </div>
-                ))}
+                ) : pickupRequests.length === 0 ? (
+                  <div className="text-center py-4 text-gray-500">
+                    <div className="text-sm">No pickup requests found</div>
+                  </div>
+                ) : (
+                  pickupRequests.map((request) => (
+                    <div key={request.id || request.pickup_id} className="border border-gray-200 rounded-lg p-3">
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="font-medium text-gray-900">{request.id || request.pickup_id}</span>
+                        <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(request.status)}`}>
+                          {request.status}
+                        </span>
+                      </div>
+                      <div className="text-sm text-gray-600">
+                        <div className="font-medium">{request.customerName || request.customer}</div>
+                        <div className="text-xs text-gray-500 mt-1">{request.pickupAddress || request.address}</div>
+                        <div className="text-xs text-gray-500 mt-1">{request.pickupDate} {request.pickupTime}</div>
+                        <div className="text-xs text-gray-500 mt-1">Agent: {request.agent || 'Not Assigned'}</div>
+                      </div>
+                    </div>
+                  ))
+                )}
               </div>
             )}
           </div>

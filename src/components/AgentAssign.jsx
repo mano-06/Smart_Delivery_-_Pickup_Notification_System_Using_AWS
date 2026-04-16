@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Users, UserCheck, MapPin, Clock, CheckCircle } from 'lucide-react';
+import { Users, UserCheck, MapPin, Clock, CheckCircle, Search, X } from 'lucide-react';
+import { api } from '../services/api';
 
 const AgentAssign = ({ onAssign }) => {
   const [pickupRequests, setPickupRequests] = useState([]);
@@ -7,40 +8,61 @@ const AgentAssign = ({ onAssign }) => {
   const [selectedPickup, setSelectedPickup] = useState('');
   const [selectedAgent, setSelectedAgent] = useState('');
   const [loading, setLoading] = useState(false);
+  const [dataLoading, setDataLoading] = useState(false);
+  
+  // Search states
+  const [agentSearchTerm, setAgentSearchTerm] = useState('');
+  const [pickupSearchTerm, setPickupSearchTerm] = useState('');
+  const [showAgentDropdown, setShowAgentDropdown] = useState(false);
+  const [showPickupDropdown, setShowPickupDropdown] = useState(false);
 
   useEffect(() => {
-    // Mock data for demonstration
-    setPickupRequests([
-      {
-        id: 'PU001',
-        customerName: 'John Doe',
-        pickupAddress: '123 Main St, City, State',
-        pickupTime: '2024-01-15 10:00 AM',
-        status: 'pending'
-      },
-      {
-        id: 'PU002',
-        customerName: 'Jane Smith',
-        pickupAddress: '456 Oak Ave, City, State',
-        pickupTime: '2024-01-15 2:00 PM',
-        status: 'pending'
-      },
-      {
-        id: 'PU003',
-        customerName: 'Bob Johnson',
-        pickupAddress: '789 Pine Rd, City, State',
-        pickupTime: '2024-01-16 9:00 AM',
-        status: 'pending'
-      },
-    ]);
-
-    setAgents([
-      { id: 'AG001', name: 'Mike Wilson', phone: '+1234567890', status: 'available', currentAssignments: 2 },
-      { id: 'AG002', name: 'Sarah Davis', phone: '+1234567891', status: 'available', currentAssignments: 1 },
-      { id: 'AG003', name: 'Tom Brown', phone: '+1234567892', status: 'busy', currentAssignments: 5 },
-      { id: 'AG004', name: 'Lisa Anderson', phone: '+1234567893', status: 'available', currentAssignments: 0 },
-    ]);
+    fetchData();
   }, []);
+
+  const fetchData = async () => {
+    try {
+      setDataLoading(true);
+      
+      // Fetch real pickup requests and agents
+      const [pickupsData, agentsData] = await Promise.all([
+        api.getPickupRequests(),
+        api.getAgents()
+      ]);
+      
+      // Handle string responses for pickups
+      let parsedPickups = pickupsData;
+      if (typeof pickupsData === 'string') {
+        try {
+          parsedPickups = JSON.parse(pickupsData);
+        } catch (parseError) {
+          console.error('Failed to parse pickups data:', parseError);
+          parsedPickups = [];
+        }
+      }
+      
+      // Handle string responses for agents
+      let parsedAgents = agentsData;
+      if (typeof agentsData === 'string') {
+        try {
+          parsedAgents = JSON.parse(agentsData);
+        } catch (parseError) {
+          console.error('Failed to parse agents data:', parseError);
+          parsedAgents = [];
+        }
+      }
+      
+      // Filter only pending pickups
+      const pendingPickups = (parsedPickups || []).filter(pickup => pickup.status === 'pending');
+      
+      setPickupRequests(pendingPickups);
+      setAgents(parsedAgents || []);
+    } catch (error) {
+      console.error('Error fetching data:', error);
+    } finally {
+      setDataLoading(false);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -51,6 +73,7 @@ const AgentAssign = ({ onAssign }) => {
       await onAssign(selectedPickup, selectedAgent);
       setSelectedPickup('');
       setSelectedAgent('');
+      fetchData(); // Refresh data
     } catch (error) {
       console.error('Error assigning agent:', error);
     } finally {
@@ -80,93 +103,194 @@ const AgentAssign = ({ onAssign }) => {
         {/* Pickup Requests */}
         <div>
           <h3 className="text-lg font-semibold mb-4 text-gray-700">Pending Pickup Requests</h3>
-          <div className="space-y-3 max-h-96 overflow-y-auto">
-            {pickupRequests.map((pickup) => (
-              <label
-                key={pickup.id}
-                className={`
-                  block p-4 border-2 rounded-lg cursor-pointer transition-all
-                  ${selectedPickup === pickup.id
-                    ? 'border-blue-500 bg-blue-50'
-                    : 'border-gray-200 hover:border-gray-300'
-                  }
-                `}
-              >
-                <input
-                  type="radio"
-                  name="pickup"
-                  value={pickup.id}
-                  checked={selectedPickup === pickup.id}
-                  onChange={(e) => setSelectedPickup(e.target.value)}
-                  className="sr-only"
-                />
-                <div className="flex items-start justify-between">
-                  <div className="flex-1">
-                    <div className="font-medium text-gray-900">{pickup.id}</div>
-                    <div className="text-sm text-gray-600">{pickup.customerName}</div>
-                    <div className="flex items-center mt-1 text-xs text-gray-500">
-                      <MapPin className="h-3 w-3 mr-1" />
-                      {pickup.pickupAddress}
-                    </div>
-                    <div className="flex items-center mt-1 text-xs text-gray-500">
-                      <Clock className="h-3 w-3 mr-1" />
-                      {pickup.pickupTime}
-                    </div>
-                  </div>
-                  <div className="ml-2">
-                    <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
-                      {pickup.status}
-                    </span>
+          
+          {/* Searchable Pickup Dropdown */}
+          <div className="relative mb-4">
+            <div className="relative">
+              <input
+                type="text"
+                placeholder="Search pickup requests..."
+                value={pickupSearchTerm}
+                onChange={(e) => setPickupSearchTerm(e.target.value)}
+                onFocus={() => setShowPickupDropdown(true)}
+                className="w-full px-4 py-2 pr-10 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              />
+              {showPickupDropdown && pickupSearchTerm && (
+                <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+                  <div className="p-2">
+                    {pickupRequests
+                      .filter(pickup => 
+                        (pickup.pickup_id || pickup.id).toLowerCase().includes(pickupSearchTerm.toLowerCase()) ||
+                        pickup.customerName.toLowerCase().includes(pickupSearchTerm.toLowerCase()) ||
+                        (pickup.pickupAddress || '').toLowerCase().includes(pickupSearchTerm.toLowerCase())
+                      )
+                      .map((pickup) => (
+                        <button
+                          key={pickup.pickup_id || pickup.id}
+                          onClick={() => {
+                            setSelectedPickup(pickup.pickup_id || pickup.id);
+                            setShowPickupDropdown(false);
+                            setPickupSearchTerm('');
+                          }}
+                          className="w-full text-left px-4 py-2 hover:bg-gray-100 transition-colors border-b border-gray-200"
+                        >
+                          <div className="flex justify-between items-start">
+                            <div>
+                              <div className="font-medium text-gray-900">{pickup.pickup_id || pickup.id}</div>
+                              <div className="text-sm text-gray-600">{pickup.customerName}</div>
+                              <div className="text-xs text-gray-500 flex items-center">
+                                <MapPin className="h-3 w-3 mr-1" />
+                                {pickup.pickupAddress}
+                              </div>
+                              <div className="text-xs text-gray-500 flex items-center">
+                                <Clock className="h-3 w-3 mr-1" />
+                                {pickup.pickupDate} {pickup.pickupTime}
+                              </div>
+                            </div>
+                            <div className="ml-2">
+                              <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+                                {pickup.status}
+                              </span>
+                            </div>
+                          </div>
+                        </button>
+                      ))}
                   </div>
                 </div>
-              </label>
-            ))}
+              )}
+              {/* Clear button when dropdown is open */}
+              {showPickupDropdown && (
+                <button
+                  onClick={() => {
+                    setShowPickupDropdown(false);
+                    setPickupSearchTerm('');
+                  }}
+                  className="absolute right-3 top-3 p-1 text-gray-400 hover:text-gray-600"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
           </div>
+          
+          {/* Selected Pickup Display */}
+          {selectedPickup && (
+            <div className="mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+              <div className="flex justify-between items-start">
+                <div>
+                  <h4 className="font-medium text-blue-900">Selected Pickup</h4>
+                  <p className="text-sm text-blue-700">
+                    {pickupRequests.find(p => (p.pickup_id || p.id) === selectedPickup)?.customerName} - {selectedPickup}
+                  </p>
+                </div>
+                <button
+                  onClick={() => {
+                    setSelectedPickup('');
+                    setShowPickupDropdown(false);
+                  }}
+                  className="text-blue-600 hover:text-blue-700"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          )}
+          
+          
         </div>
 
         {/* Available Agents */}
         <div>
           <h3 className="text-lg font-semibold mb-4 text-gray-700">Available Agents</h3>
-          <div className="space-y-3 max-h-96 overflow-y-auto">
-            {agents.map((agent) => (
-              <label
-                key={agent.id}
-                className={`
-                  block p-4 border-2 rounded-lg cursor-pointer transition-all
-                  ${selectedAgent === agent.id
-                    ? 'border-blue-500 bg-blue-50'
-                    : 'border-gray-200 hover:border-gray-300'
-                  }
-                `}
-              >
-                <input
-                  type="radio"
-                  name="agent"
-                  value={agent.id}
-                  checked={selectedAgent === agent.id}
-                  onChange={(e) => setSelectedAgent(e.target.value)}
-                  className="sr-only"
-                />
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center">
-                    <Users className="h-5 w-5 text-gray-400 mr-3" />
-                    <div>
-                      <div className="font-medium text-gray-900">{agent.name}</div>
-                      <div className="text-sm text-gray-600">{agent.phone}</div>
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <div className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${getAgentStatusColor(agent.status)}`}>
-                      {agent.status}
-                    </div>
-                    <div className="text-xs text-gray-500 mt-1">
-                      {agent.currentAssignments} assignments
-                    </div>
+          
+          {/* Searchable Agent Dropdown */}
+          <div className="relative mb-4">
+            <div className="relative">
+              <input
+                type="text"
+                placeholder="Search agents..."
+                value={agentSearchTerm}
+                onChange={(e) => setAgentSearchTerm(e.target.value)}
+                onFocus={() => setShowAgentDropdown(true)}
+                className="w-full px-4 py-2 pr-10 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              />
+              {showAgentDropdown && agentSearchTerm && (
+                <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+                  <div className="p-2">
+                    {agents
+                      .filter(agent => 
+                        agent.id.toLowerCase().includes(agentSearchTerm.toLowerCase()) ||
+                        agent.name.toLowerCase().includes(agentSearchTerm.toLowerCase()) ||
+                        agent.email.toLowerCase().includes(agentSearchTerm.toLowerCase()) ||
+                        agent.phone.includes(agentSearchTerm)
+                      )
+                      .map((agent) => (
+                        <button
+                          key={agent.id}
+                          onClick={() => {
+                            setSelectedAgent(agent.id);
+                            setShowAgentDropdown(false);
+                            setAgentSearchTerm('');
+                          }}
+                          className="w-full text-left px-4 py-2 hover:bg-gray-100 transition-colors border-b border-gray-200"
+                        >
+                          <div className="flex items-center">
+                            <Users className="h-5 w-5 text-gray-400 mr-3" />
+                            <div>
+                              <div className="font-medium text-gray-900">{agent.name}</div>
+                              <div className="text-sm text-gray-600">{agent.phone}</div>
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <div className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${getAgentStatusColor(agent.status)}`}>
+                              {agent.status}
+                            </div>
+                            <div className="text-xs text-gray-500 mt-1">
+                              {agent.currentAssignments} assignments
+                            </div>
+                          </div>
+                        </button>
+                      ))}
                   </div>
                 </div>
-              </label>
-            ))}
+              )}
+              {/* Clear button when dropdown is open */}
+              {showAgentDropdown && (
+                <button
+                  onClick={() => {
+                    setShowAgentDropdown(false);
+                    setAgentSearchTerm('');
+                  }}
+                  className="absolute right-3 top-3 p-1 text-gray-400 hover:text-gray-600"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
           </div>
+          
+          {/* Selected Agent Display */}
+          {selectedAgent && (
+            <div className="mb-4 p-4 bg-green-50 border border-green-200 rounded-lg">
+              <div className="flex justify-between items-start">
+                <div>
+                  <h4 className="font-medium text-green-900">Selected Agent</h4>
+                  <p className="text-sm text-green-700">
+                    {agents.find(agent => agent.id === selectedAgent)?.name}
+                  </p>
+                </div>
+                <button
+                  onClick={() => {
+                    setSelectedAgent('');
+                    setShowAgentDropdown(false);
+                  }}
+                  className="text-green-600 hover:text-green-700"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 

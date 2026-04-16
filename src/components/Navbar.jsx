@@ -27,7 +27,7 @@ const Navbar = () => {
         <div className="flex justify-between items-center h-16">
           <div className="flex items-center space-x-2">
             <Package className="h-8 w-8" />
-            <span className="font-bold text-xl">DeliveryHub</span>
+            <span className="font-bold text-xl">ShiftShip</span>
           </div>
           
           <div className="flex items-center space-x-6">

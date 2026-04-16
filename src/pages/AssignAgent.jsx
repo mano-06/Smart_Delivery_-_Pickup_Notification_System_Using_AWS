@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import AgentAssign from '../components/AgentAssign';
 import { api } from '../services/api';
-import { CheckCircle, AlertCircle } from 'lucide-react';
+import { CheckCircle, AlertCircle, Plus } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 const AssignAgentPage = () => {
   const [loading, setLoading] = useState(false);
@@ -13,16 +14,14 @@ const AssignAgentPage = () => {
     setMessage('');
     
     try {
-      // In a real app, this would call the API
-      // await api.assignAgent(pickupId, agentId);
-      
-      // Mock successful assignment
-      await new Promise(resolve => setTimeout(resolve, 1500));
+      // Call real API to assign agent
+      await api.assignAgent(pickupId, agentId);
       
       setMessage(`Agent assigned successfully to pickup ${pickupId}!`);
       setMessageType('success');
     } catch (error) {
-      setMessage('Failed to assign agent. Please try again.');
+      console.error('Assignment error:', error);
+      setMessage(error.message || 'Failed to assign agent. Please try again.');
       setMessageType('error');
     } finally {
       setLoading(false);
@@ -31,9 +30,18 @@ const AssignAgentPage = () => {
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-6">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900">Assign Field Agent</h1>
-        <p className="text-gray-600 mt-2">Assign available agents to pending pickup requests.</p>
+      <div className="mb-8 flex justify-between items-center">
+        <div>
+          <h1 className="text-3xl font-bold text-gray-900">Assign Field Agent</h1>
+          <p className="text-gray-600 mt-2">Assign available agents to pending pickup requests.</p>
+        </div>
+        <Link
+          to="/agent-management"
+          className="bg-blue-600 text-white p-3 rounded-full hover:bg-blue-700 transition-colors flex items-center shadow-lg"
+          title="Manage Agents"
+        >
+          <Plus className="h-5 w-5" />
+        </Link>
       </div>
 
       {message && (

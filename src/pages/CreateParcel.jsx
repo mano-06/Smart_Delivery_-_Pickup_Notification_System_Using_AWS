@@ -11,18 +11,31 @@ const CreateParcel = () => {
   const handleSubmit = async (parcelData) => {
     setLoading(true);
     setMessage('');
-    
+
     try {
-      // In a real app, this would call the API
-      // await api.createParcel(parcelData);
-      
-      // Mock successful creation
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      
+      // Transform data to match Lambda API expectations
+      const lambdaPayload = {
+        customer: parcelData.customerName,
+        status: 'pending', // Default status for new parcels
+        phone: parcelData.phone,
+        email: parcelData.email,
+        address: parcelData.address,
+        description: parcelData.description
+      };
+
+      await api.createParcel(lambdaPayload);
+
       setMessage('Parcel created successfully!');
       setMessageType('success');
+
     } catch (error) {
-      setMessage('Failed to create parcel. Please try again.');
+      console.error('Create parcel error:', error);
+      const errorMessage =
+        error?.message?.includes('API error')
+          ? error.message
+          : 'Failed to create parcel. Please try again.';
+
+      setMessage(errorMessage);
       setMessageType('error');
     } finally {
       setLoading(false);

@@ -9,6 +9,7 @@ import CreateParcel from './pages/CreateParcel';
 import StatusUpdatePage from './pages/StatusUpdate';
 import Pickup from './pages/Pickup';
 import AssignAgent from './pages/AssignAgent';
+import AgentManagement from './pages/AgentManagement';
 import TrackingPage from './pages/TrackingPage';
 import './index.css';
 
@@ -83,6 +84,17 @@ function App() {
                 <Navbar />
                 <main>
                   <AssignAgent />
+                </main>
+              </div>
+            </ProtectedRoute>
+          } />
+          
+          <Route path="/agent-management" element={
+            <ProtectedRoute>
+              <div>
+                <Navbar />
+                <main>
+                  <AgentManagement />
                 </main>
               </div>
             </ProtectedRoute>

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Search, Package, CheckCircle, Truck, Clock, MapPin, User, Calendar } from 'lucide-react';
+import { api } from '../services/api';
 
 const Tracking = () => {
   const [parcelId, setParcelId] = useState('');
@@ -15,57 +16,125 @@ const Tracking = () => {
     setError('');
     
     try {
-      // Mock tracking data for demonstration
-      const mockData = {
-        id: parcelId,
-        customerName: 'John Doe',
-        email: 'john.doe@example.com',
-        phone: '+1234567890',
-        deliveryAddress: '123 Main St, City, State 12345',
-        description: 'Electronics Package',
-        currentStatus: 'out-for-delivery',
-        estimatedDelivery: '2024-01-16 3:00 PM',
-        timeline: [
-          {
-            timestamp: '2024-01-14 09:00 AM',
-            status: 'Order Placed',
-            description: 'Package order has been received',
-            icon: Package,
-            color: 'blue'
-          },
-          {
-            timestamp: '2024-01-14 2:30 PM',
-            status: 'Received at Warehouse',
-            description: 'Package has been received at our warehouse facility',
-            icon: Package,
-            color: 'blue'
-          },
-          {
-            timestamp: '2024-01-15 10:00 AM',
-            status: 'Out for Delivery',
-            description: 'Package is out for delivery with agent Mike Wilson',
-            icon: Truck,
-            color: 'yellow'
-          },
-          {
-            timestamp: '2024-01-16 3:00 PM',
-            status: 'Estimated Delivery',
-            description: 'Package expected to be delivered',
-            icon: Clock,
-            color: 'gray'
-          }
-        ]
+      // Fetch real tracking data from API
+      const parcelData = await api.getParcelById(parcelId);
+      console.log('🔍 Raw API Response:', parcelData);
+      console.log('🔍 Type of parcelData:', typeof parcelData);
+      
+      // Parse if it's a string
+      let parsedData = parcelData;
+      if (typeof parcelData === 'string') {
+        console.log('🔧 Parsing string data...');
+        try {
+          parsedData = JSON.parse(parcelData);
+          console.log('🔧 Successfully parsed:', parsedData);
+        } catch (parseError) {
+          console.error('❌ Failed to parse parcel data:', parseError);
+          setError('Failed to parse parcel data. Please try again.');
+          return;
+        }
+      }
+      
+      console.log('🔍 Final parsedData:', parsedData);
+      console.log('🔍 parsedData.customer:', parsedData?.customer);
+      
+      if (!parsedData) {
+        setError('Parcel not found. Please check the parcel ID and try again.');
+        return;
+      }
+
+      // Transform API data to tracking format
+      const trackingData = {
+        id: parsedData.delivery_id || parcelId,
+        customerName: parsedData.customer || 'Unknown',
+        email: parsedData.email || '',
+        phone: parsedData.phone || '',
+        deliveryAddress: parsedData.address || '',
+        description: parsedData.description || '',
+        currentStatus: parsedData.status || 'pending',
+        createdAt: parsedData.createdAt || new Date().toISOString(),
+        timeline: generateTimeline(parsedData.status || 'pending', parsedData.createdAt || new Date().toISOString())
       };
 
-      // Simulate API call delay
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      setTrackingData(mockData);
+      console.log('🔄 Transformed trackingData:', trackingData);
+      setTrackingData(trackingData);
     } catch (err) {
-      setError('Unable to track parcel. Please check the parcel ID and try again.');
+      console.error('Tracking error:', err);
+      setError(err.message || 'Unable to track parcel. Please check the parcel ID and try again.');
     } finally {
       setLoading(false);
     }
+  };
+
+  // Generate timeline based on status
+  const generateTimeline = (status, createdAt) => {
+    const timeline = [];
+    
+    // Order placed
+    timeline.push({
+      timestamp: new Date(createdAt).toLocaleString(),
+      status: 'Order Placed',
+      description: 'Package order has been received',
+      icon: Package,
+      color: 'blue',
+      completed: true
+    });
+
+    // Received at warehouse
+    if (['received', 'out-for-delivery', 'delivered'].includes(status)) {
+      timeline.push({
+        timestamp: new Date(new Date(createdAt).getTime() + 2 * 60 * 60 * 1000).toLocaleString(),
+        status: 'Received at Warehouse',
+        description: 'Package has been received at our warehouse facility',
+        icon: Package,
+        color: 'blue',
+        completed: true
+      });
+    }
+
+    // Out for delivery
+    if (['out-for-delivery', 'delivered'].includes(status)) {
+      timeline.push({
+        timestamp: new Date(new Date(createdAt).getTime() + 24 * 60 * 60 * 1000).toLocaleString(),
+        status: 'Out for Delivery',
+        description: 'Package is out for delivery',
+        icon: Truck,
+        color: 'yellow',
+        completed: true
+      });
+    }
+
+    // Delivered
+    if (status === 'delivered') {
+      timeline.push({
+        timestamp: new Date(new Date(createdAt).getTime() + 48 * 60 * 60 * 1000).toLocaleString(),
+        status: 'Delivered',
+        description: 'Package has been successfully delivered',
+        icon: CheckCircle,
+        color: 'green',
+        completed: true
+      });
+    } else if (status === 'out-for-delivery') {
+      timeline.push({
+        timestamp: 'Expected within 24 hours',
+        status: 'Estimated Delivery',
+        description: 'Package expected to be delivered within 24 hours',
+        icon: Clock,
+        color: 'gray',
+        completed: false
+      });
+    } else {
+      timeline.push({
+        timestamp: 'To be scheduled',
+        status: 'Pending',
+        description: 'Package is pending processing',
+        icon: Clock,
+        color: 'gray',
+        completed: false
+      });
+    }
+
+    return timeline;
   };
 
   const getStatusColor = (status) => {
@@ -132,8 +201,8 @@ const Tracking = () => {
               <div>
                 <div className="text-sm text-gray-500">Current Status</div>
                 <div className="mt-1">
-                  <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(trackingData.currentStatus)}`}>
-                    {trackingData.currentStatus.replace('-', ' ').toUpperCase()}
+                  <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(trackingData.currentStatus || 'pending')}`}>
+                    {(trackingData.currentStatus || 'pending').replace('-', ' ').toUpperCase()}
                   </span>
                 </div>
               </div>
@@ -143,7 +212,7 @@ const Tracking = () => {
               </div>
               <div>
                 <div className="text-sm text-gray-500">Estimated Delivery</div>
-                <div className="font-medium">{trackingData.estimatedDelivery}</div>
+                <div className="font-medium">{trackingData.estimatedDelivery || 'To be scheduled'}</div>
               </div>
               <div className="md:col-span-2">
                 <div className="text-sm text-gray-500">Delivery Address</div>
@@ -161,10 +230,20 @@ const Tracking = () => {
             <div className="space-y-4">
               {trackingData.timeline.map((event, index) => {
                 const Icon = event.icon;
+                const getColorClasses = (color) => {
+                  switch (color) {
+                    case 'blue': return 'bg-blue-100 text-blue-600';
+                    case 'yellow': return 'bg-yellow-100 text-yellow-600';
+                    case 'green': return 'bg-green-100 text-green-600';
+                    case 'gray': return 'bg-gray-100 text-gray-600';
+                    default: return 'bg-gray-100 text-gray-600';
+                  }
+                };
+                
                 return (
-                  <div key={index} className="flex items-start space-x-3">
-                    <div className={`flex-shrink-0 p-2 rounded-full bg-${event.color}-100`}>
-                      <Icon className={`h-5 w-5 text-${event.color}-600`} />
+                  <div key={index} className={`flex items-start space-x-3 ${!event.completed ? 'opacity-50' : ''}`}>
+                    <div className={`flex-shrink-0 p-2 rounded-full ${getColorClasses(event.color)}`}>
+                      <Icon className="h-5 w-5" />
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between">

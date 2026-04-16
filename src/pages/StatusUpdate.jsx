@@ -1,28 +1,59 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import StatusUpdate from '../components/StatusUpdate';
 import { api } from '../services/api';
-import { CheckCircle, AlertCircle } from 'lucide-react';
+import { CheckCircle, AlertCircle, Search, X } from 'lucide-react';
 
 const StatusUpdatePage = () => {
+  const [parcels, setParcels] = useState([]);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
   const [messageType, setMessageType] = useState('');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [showDropdown, setShowDropdown] = useState(false);
+  const [selectedParcel, setSelectedParcel] = useState('');
+
+  // Fetch parcels when component mounts
+  useEffect(() => {
+    const fetchParcels = async () => {
+      try {
+        const parcelsData = await api.getParcels();
+        
+        // Handle string response
+        let parsedData = parcelsData;
+        if (typeof parcelsData === 'string') {
+          try {
+            parsedData = JSON.parse(parcelsData);
+          } catch (parseError) {
+            console.error('Failed to parse parcels data:', parseError);
+            parsedData = [];
+          }
+        }
+        
+        setParcels(parsedData || []);
+      } catch (error) {
+        console.error('Error fetching parcels:', error);
+      }
+    };
+
+    fetchParcels();
+  }, []);
 
   const handleUpdate = async (parcelId, status) => {
     setLoading(true);
     setMessage('');
+    setSelectedParcel('');
+    setShowDropdown(false);
+    setSearchTerm('');
     
     try {
-      // In a real app, this would call the API
-      // await api.updateParcelStatus(parcelId, status);
-      
-      // Mock successful update
-      await new Promise(resolve => setTimeout(resolve, 1500));
+      // Call real API to update status
+      await api.updateParcelStatus(parcelId, status);
       
       setMessage(`Parcel ${parcelId} status updated successfully!`);
       setMessageType('success');
     } catch (error) {
-      setMessage('Failed to update status. Please try again.');
+      console.error('Status update error:', error);
+      setMessage(error.message || 'Failed to update status. Please try again.');
       setMessageType('error');
     } finally {
       setLoading(false);
